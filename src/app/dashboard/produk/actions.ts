@@ -9,7 +9,7 @@ const BUCKET = "product-images";
 /** Gambar sudah dikompres di browser (target < 300 KB); ini batas pengaman di server. */
 const MAX_UPLOAD_BYTES = 1024 * 1024;
 
-export type FieldErrors = Partial<Record<"name" | "price" | "affiliate_url" | "image" | "expires_at", string>>;
+export type FieldErrors = Partial<Record<"name" | "price" | "affiliate_url" | "image" | "expires_at" | "category", string>>;
 
 export type SaveState =
   | { status: "idle" }
@@ -75,6 +75,31 @@ function getImage(formData: FormData): { file: File | null; error?: string } {
   return { file };
 }
 
+/** Cari kategori berdasarkan nama (tidak peka huruf besar/kecil); buat baru kalau belum ada. */
+async function resolveCategory(
+  supabase: Awaited<ReturnType<typeof requireAdmin>>["supabase"],
+  rawName: string,
+): Promise<{ id: string | null; error?: string }> {
+  const name = rawName.trim().replace(/\s+/g, " ");
+  if (!name) return { id: null };
+  if (name.length > 50) return { id: null, error: "Nama kategori maksimal 50 karakter." };
+
+  // Escape wildcard LIKE supaya pencocokan nama persis (tanpa beda huruf besar/kecil).
+  const escaped = name.replace(/[\\%_]/g, (c) => `\\${c}`);
+  const { data: found } = await supabase.from("categories").select("id").ilike("name", escaped).limit(1).maybeSingle();
+  if (found) return { id: found.id as string };
+
+  const { data: created, error } = await supabase.from("categories").insert({ name }).select("id").single();
+  if (created) return { id: created.id as string };
+  // Kalau bentrok unik (dibuat bersamaan), ambil ulang.
+  if (error?.code === "23505") {
+    const { data: again } = await supabase.from("categories").select("id").eq("name", name).maybeSingle();
+    if (again) return { id: again.id as string };
+  }
+  console.error("create category", error);
+  return { id: null, error: "Gagal membuat kategori." };
+}
+
 function imagePathFor(slug: string) {
   return `${slug}-${Date.now()}.jpg`;
 }
@@ -93,18 +118,24 @@ export async function saveProduct(_prev: SaveState, formData: FormData): Promise
     return { status: "error", error: "Periksa lagi isian yang ditandai.", fieldErrors };
   }
 
+  const category = await resolveCategory(supabase, String(formData.get("category_name") ?? ""));
+  if (category.error) {
+    return { status: "error", error: category.error, fieldErrors: { category: category.error } };
+  }
+  const row = { ...data, category_id: category.id };
+
   const storage = supabase.storage.from(BUCKET);
 
   // ---------------- Tambah produk ----------------
   if (!id) {
     let created: { id: string; slug: string } | null = null;
     for (let attempt = 0; attempt < 3 && !created; attempt++) {
-      const { data: row, error } = await supabase
+      const { data: inserted, error } = await supabase
         .from("products")
-        .insert({ ...data, slug: generateSlug(data.name) })
+        .insert({ ...row, slug: generateSlug(data.name) })
         .select("id, slug")
         .single();
-      if (row) created = row;
+      if (inserted) created = inserted;
       else if (error?.code !== "23505") {
         console.error("insert product", error);
         return { status: "error", error: "Gagal menyimpan produk. Coba lagi." };
@@ -163,7 +194,7 @@ export async function saveProduct(_prev: SaveState, formData: FormData): Promise
 
   const { error: updErr } = await supabase
     .from("products")
-    .update({ ...data, ...(newPath ? { image_path: newPath } : {}) })
+    .update({ ...row, ...(newPath ? { image_path: newPath } : {}) })
     .eq("id", id);
 
   if (updErr) {

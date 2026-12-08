@@ -25,6 +25,7 @@ export default function NewProductPage() {
 }
 
 async function Guarded() {
-  await requireAdmin();
-  return <NewProductForm />;
+  const { supabase } = await requireAdmin();
+  const { data } = await supabase.from("categories").select("name").order("name");
+  return <NewProductForm categories={(data ?? []).map((c) => c.name as string)} />;
 }

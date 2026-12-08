@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
-import { Clock } from "lucide-react";
+import { Clock, FileSpreadsheet } from "lucide-react";
 import { requireAdmin } from "@/lib/auth";
 import { PRESETS, parseRange, todayWib, type DateRange } from "@/lib/range";
 import { getGlobalStats, isMissingFunction, type TopProduct } from "@/lib/stats";
@@ -163,6 +163,14 @@ function RangeFilter({ range, today }: { range: DateRange; today: string }) {
           Terapkan
         </button>
       </form>
+
+      <a
+        href={`/api/export?${range.preset === "custom" ? `from=${range.from}&to=${range.to}` : `range=${range.preset}`}`}
+        download
+        className="inline-flex items-center justify-center gap-2 rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-accent-foreground transition hover:brightness-110"
+      >
+        <FileSpreadsheet className="size-4" aria-hidden /> Export Excel
+      </a>
     </div>
   );
 }

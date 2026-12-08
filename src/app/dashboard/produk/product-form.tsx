@@ -12,18 +12,27 @@ import { ImagePicker } from "./image-picker";
 
 type Initial = Pick<Product, "id" | "slug" | "name" | "price" | "affiliate_url" | "is_active" | "expires_at"> & {
   imageSrc: string | null;
+  categoryName: string | null;
 };
 
 const inputCls =
   "w-full rounded-xl border bg-background px-4 py-3 outline-none transition focus:border-accent focus:ring-2 focus:ring-accent/30";
 
 /** Form tambah produk. Setelah berhasil, tampil panel link share + tombol tambah lagi. */
-export function NewProductForm() {
+export function NewProductForm({ categories }: { categories: string[] }) {
   const [formKey, setFormKey] = useState(0);
-  return <ProductForm key={formKey} onReset={() => setFormKey((k) => k + 1)} />;
+  return <ProductForm key={formKey} categories={categories} onReset={() => setFormKey((k) => k + 1)} />;
 }
 
-export function ProductForm({ initial, onReset }: { initial?: Initial; onReset?: () => void }) {
+export function ProductForm({
+  initial,
+  categories,
+  onReset,
+}: {
+  initial?: Initial;
+  categories: string[];
+  onReset?: () => void;
+}) {
   const isEdit = Boolean(initial);
   const [state, formAction] = useActionState<SaveState, FormData>(saveProduct, { status: "idle" });
   const [pending, startTransition] = useTransition();
@@ -156,6 +165,32 @@ export function ProductForm({ initial, onReset }: { initial?: Initial; onReset?:
             <p className="text-sm text-red-300">{fieldErrors.affiliate_url}</p>
           ) : (
             isEdit && <p className="text-xs text-muted">Link share tidak berubah walau link ini diganti.</p>
+          )}
+        </div>
+
+        <div className="space-y-1.5">
+          <label htmlFor="category_name" className="text-sm font-medium">
+            Kategori <span className="font-normal text-muted">(opsional)</span>
+          </label>
+          <input
+            id="category_name"
+            name="category_name"
+            list="category-options"
+            maxLength={50}
+            autoComplete="off"
+            defaultValue={initial?.categoryName ?? ""}
+            placeholder="Pilih atau ketik kategori baru"
+            className={`${inputCls} ${fieldErrors.category ? "border-red-500/60" : "border-border"}`}
+          />
+          <datalist id="category-options">
+            {categories.map((c) => (
+              <option key={c} value={c} />
+            ))}
+          </datalist>
+          {fieldErrors.category ? (
+            <p className="text-sm text-red-300">{fieldErrors.category}</p>
+          ) : (
+            <p className="text-xs text-muted">Ketik nama baru untuk membuat kategori otomatis.</p>
           )}
         </div>
 

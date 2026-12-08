@@ -29,12 +29,17 @@ async function EditContent({ params }: Pick<PageProps<"/dashboard/produk/[id]/ed
   const { supabase } = await requireAdmin();
 
   if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
-  const { data: product } = await supabase
-    .from("products")
-    .select("id, slug, name, price, affiliate_url, image_path, is_active, expires_at")
-    .eq("id", id)
-    .maybeSingle();
+  const [{ data: product }, { data: cats }] = await Promise.all([
+    supabase
+      .from("products")
+      .select("id, slug, name, price, affiliate_url, image_path, is_active, expires_at, category:categories(name)")
+      .eq("id", id)
+      .maybeSingle(),
+    supabase.from("categories").select("name").order("name"),
+  ]);
   if (!product) notFound();
+  const cat = product.category as { name: string } | { name: string }[] | null;
+  const categoryName = (Array.isArray(cat) ? cat[0]?.name : cat?.name) ?? null;
 
   return (
     <div className="space-y-6">
@@ -43,7 +48,9 @@ async function EditContent({ params }: Pick<PageProps<"/dashboard/produk/[id]/ed
         <DeleteProductButton id={product.id} name={product.name} redirectTo="/dashboard/produk" />
       </div>
       <ProductForm
+        categories={(cats ?? []).map((c) => c.name as string)}
         initial={{
+          categoryName,
           id: product.id,
           slug: product.slug,
           name: product.name,
