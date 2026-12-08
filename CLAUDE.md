@@ -26,7 +26,7 @@ Satu admin. Bahasa UI: Indonesia.
 - Next.js 16: `middleware.ts` sudah diganti `proxy.ts`. Cek docs di `node_modules/next/dist/docs/` sebelum memakai API Next.js.
 - Respons bot di /p/[slug] JANGAN di-cache CDN (CDN cache per URL bisa menyajikan HTML bot ke manusia). Pakai `Cache-Control: private, max-age=0` + `Netlify-CDN-Cache-Control: no-store`. Respons 302: `no-store`.
 - Kalau query Supabase gagal di /p/[slug], tetap redirect ke env `DEFAULT_AFFILIATE_URL` (fallback tanpa DB).
-- RLS hanya untuk admin (email di env `ADMIN_EMAIL` / dicek di policy), bukan semua user authenticated.
+- RLS hanya untuk admin: user harus terdaftar di tabel `admins` (dicek fungsi `public.is_admin()`), bukan semua user authenticated. Skema ada di `supabase/migrations/`; SQL dijalankan manual oleh admin di SQL Editor.
 - og:image target < 300 KB agar preview WhatsApp muncul.
 - Abaikan prefetch: header `Purpose`/`Sec-Purpose: prefetch`, `X-Purpose: preview`, `X-Moz: prefetch`.
 
