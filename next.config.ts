@@ -1,9 +1,14 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  /* config options here */
   cacheComponents: true,
   partialPrefetching: true,
+  experimental: {
+    serverActions: {
+      // Gambar produk dikompres di browser (< 300 KB), 2 MB sebagai batas aman.
+      bodySizeLimit: "2mb",
+    },
+  },
   turbopack: {
     rules: {
       "*.css": {
