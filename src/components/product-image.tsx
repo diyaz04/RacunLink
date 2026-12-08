@@ -1,6 +1,6 @@
 import { ImageIcon } from "lucide-react";
 
-/** Gambar 1.91:1. Pakai <img> biasa: file sudah 1200×630 dan dilayani CDN Supabase. */
+/** Gambar 1.91:1. Pakai <img> biasa: file sudah 1200×630 dan dilayani CDN Cloudinary. */
 export function ProductImage({
   src,
   alt,

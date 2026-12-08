@@ -4,6 +4,8 @@ Web pribadi untuk membuat link promosi affiliate Shopee yang dibagikan di Facebo
 Bot preview (Facebook, WhatsApp, dll.) menerima gambar + judul produk, pengunjung manusia langsung
 di-redirect 302 ke link affiliate.
 
+Gambar produk disimpan di **Cloudinary** (folder `racunlink/`); Supabase hanya menyimpan URL-nya.
+
 ## Menjalankan di lokal
 
 ```bash
@@ -48,6 +50,9 @@ Netlify memasang runtime Next.js-nya otomatis. Pengaturan build sudah ada di `ne
    | `IP_HASH_SALT` | sama dengan `.env.local` (supaya hitungan klik unik konsisten) |
    | `NEXT_PUBLIC_SITE_URL` | `https://nama-situs.netlify.app` (nanti diganti domain sendiri) |
    | `DEFAULT_AFFILIATE_URL` | link affiliate umum (cadangan kalau database tidak bisa diakses) |
+   | `CLOUDINARY_CLOUD_NAME` | sama dengan `.env.local` |
+   | `CLOUDINARY_API_KEY` | sama dengan `.env.local` |
+   | `CLOUDINARY_API_SECRET` | sama dengan `.env.local` — centang **Contains secret values** |
 
    > Variabel `NEXT_PUBLIC_*` ditanam saat build. Setiap mengubahnya, jalankan
    > **Deploys → Trigger deploy → Deploy site**.

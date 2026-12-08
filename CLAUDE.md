@@ -5,7 +5,8 @@ Satu admin. Bahasa UI: Indonesia.
 
 ## Stack
 - Next.js (App Router) + TypeScript + Tailwind CSS
-- Supabase: Postgres, Auth (email + password), Storage
+- Supabase: Postgres, Auth (email + password). Hanya menyimpan URL gambar.
+- Cloudinary: penyimpanan gambar produk (upload signed lewat server, `src/lib/cloudinary.ts`). API secret hanya di server.
 - Deploy: Netlify (free tier). Tanpa layanan berbayar, tanpa API AI.
 
 ## Aturan inti

@@ -4,8 +4,10 @@ import { revalidatePath } from "next/cache";
 import { requireAdmin } from "@/lib/auth";
 import { fromWibInputValue } from "@/lib/format";
 import { generateSlug } from "@/lib/slug";
+import { cloudinaryReady, destroyImage, publicIdFromUrl, uploadImage } from "@/lib/cloudinary";
 
-const BUCKET = "product-images";
+/** Bucket lama Supabase Storage — hanya untuk menghapus gambar produk lama (sebelum pindah ke Cloudinary). */
+const LEGACY_BUCKET = "product-images";
 /** Gambar sudah dikompres di browser (target < 300 KB); ini batas pengaman di server. */
 const MAX_UPLOAD_BYTES = 1024 * 1024;
 
@@ -100,8 +102,23 @@ async function resolveCategory(
   return { id: null, error: "Gagal membuat kategori." };
 }
 
-function imagePathFor(slug: string) {
-  return `${slug}-${Date.now()}.jpg`;
+function imageNameFor(slug: string) {
+  return `${slug}-${Date.now()}`;
+}
+
+/** Hapus gambar: URL Cloudinary → destroy; path lama → Supabase Storage. */
+async function removeImage(
+  supabase: Awaited<ReturnType<typeof requireAdmin>>["supabase"],
+  stored: string | null | undefined,
+) {
+  if (!stored) return;
+  if (/^https?:\/\//i.test(stored)) {
+    const publicId = publicIdFromUrl(stored);
+    if (publicId) await destroyImage(publicId);
+    return;
+  }
+  const { error } = await supabase.storage.from(LEGACY_BUCKET).remove([stored]);
+  if (error) console.error("remove legacy image", error);
 }
 
 export async function saveProduct(_prev: SaveState, formData: FormData): Promise<SaveState> {
@@ -117,14 +134,15 @@ export async function saveProduct(_prev: SaveState, formData: FormData): Promise
   if (!data || Object.keys(fieldErrors).length) {
     return { status: "error", error: "Periksa lagi isian yang ditandai.", fieldErrors };
   }
+  if (image.file && !cloudinaryReady()) {
+    return { status: "error", error: "Cloudinary belum dikonfigurasi. Isi CLOUDINARY_* di environment." };
+  }
 
   const category = await resolveCategory(supabase, String(formData.get("category_name") ?? ""));
   if (category.error) {
     return { status: "error", error: category.error, fieldErrors: { category: category.error } };
   }
   const row = { ...data, category_id: category.id };
-
-  const storage = supabase.storage.from(BUCKET);
 
   // ---------------- Tambah produk ----------------
   if (!id) {
@@ -143,25 +161,20 @@ export async function saveProduct(_prev: SaveState, formData: FormData): Promise
     }
     if (!created) return { status: "error", error: "Gagal membuat slug unik. Coba lagi." };
 
-    const path = imagePathFor(created.slug);
-    const upload = await storage.upload(path, image.file!, {
-      contentType: "image/jpeg",
-      cacheControl: "31536000",
-      upsert: false,
-    });
-    if (upload.error) {
-      console.error("upload image", upload.error);
+    const upload = await uploadImage(image.file!, imageNameFor(created.slug));
+    if (!upload.ok) {
       await supabase.from("products").delete().eq("id", created.id);
-      return { status: "error", error: "Upload gambar gagal. Produk tidak disimpan." };
+      return { status: "error", error: `${upload.error} Produk tidak disimpan.` };
     }
 
+    // Database hanya menyimpan URL gambar (Cloudinary).
     const { error: updErr } = await supabase
       .from("products")
-      .update({ image_path: path })
+      .update({ image_path: upload.url })
       .eq("id", created.id);
     if (updErr) {
       console.error("set image_path", updErr);
-      await storage.remove([path]);
+      await destroyImage(upload.publicId);
       await supabase.from("products").delete().eq("id", created.id);
       return { status: "error", error: "Gagal menyimpan gambar produk. Coba lagi." };
     }
@@ -178,36 +191,26 @@ export async function saveProduct(_prev: SaveState, formData: FormData): Promise
     .maybeSingle();
   if (getErr || !existing) return { status: "error", error: "Produk tidak ditemukan." };
 
-  let newPath: string | null = null;
+  let uploaded: { url: string; publicId: string } | null = null;
   if (image.file) {
-    newPath = imagePathFor(existing.slug);
-    const upload = await storage.upload(newPath, image.file, {
-      contentType: "image/jpeg",
-      cacheControl: "31536000",
-      upsert: false,
-    });
-    if (upload.error) {
-      console.error("upload image", upload.error);
-      return { status: "error", error: "Upload gambar gagal. Perubahan tidak disimpan." };
-    }
+    const upload = await uploadImage(image.file, imageNameFor(existing.slug));
+    if (!upload.ok) return { status: "error", error: `${upload.error} Perubahan tidak disimpan.` };
+    uploaded = upload;
   }
 
   const { error: updErr } = await supabase
     .from("products")
-    .update({ ...row, ...(newPath ? { image_path: newPath } : {}) })
+    .update({ ...row, ...(uploaded ? { image_path: uploaded.url } : {}) })
     .eq("id", id);
 
   if (updErr) {
     console.error("update product", updErr);
-    if (newPath) await storage.remove([newPath]);
+    if (uploaded) await destroyImage(uploaded.publicId);
     return { status: "error", error: "Gagal menyimpan perubahan. Coba lagi." };
   }
 
   // Gambar lama dihapus SETELAH data baru tersimpan.
-  if (newPath && existing.image_path) {
-    const { error: rmErr } = await storage.remove([existing.image_path]);
-    if (rmErr) console.error("remove old image", rmErr);
-  }
+  if (uploaded) await removeImage(supabase, existing.image_path);
 
   revalidatePath("/dashboard", "layout");
   return { status: "ok", isNew: false, product: { id, slug: existing.slug, name: data.name } };
@@ -241,10 +244,7 @@ export async function deleteProduct(id: string): Promise<{ ok: boolean; error?: 
     return { ok: false, error: "Gagal menghapus produk." };
   }
 
-  if (existing.image_path) {
-    const { error: rmErr } = await supabase.storage.from(BUCKET).remove([existing.image_path]);
-    if (rmErr) console.error("remove image", rmErr);
-  }
+  await removeImage(supabase, existing.image_path);
 
   revalidatePath("/dashboard", "layout");
   return { ok: true };
