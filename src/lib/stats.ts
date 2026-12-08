@@ -64,3 +64,54 @@ export async function getProductDaily(supabase: SupabaseClient, productId: strin
   }));
   return { points, error };
 }
+
+// ---------------------------------------------------------------------
+// Statistik global (halaman /dashboard/statistik). Rentang tanggal WIB.
+// ---------------------------------------------------------------------
+
+export type GlobalSummary = ProductStats & { activeProducts: number };
+export type HourPoint = { hour: number; total: number };
+export type TopProduct = ProductStats & { id: string; name: string; slug: string };
+
+export async function getGlobalStats(supabase: SupabaseClient, from: string, to: string) {
+  const args = { p_from: from, p_to: to };
+  const [summaryRes, dailyRes, hourlyRes, topRes] = await Promise.all([
+    supabase.rpc("global_click_summary", args),
+    supabase.rpc("global_daily_clicks", args),
+    supabase.rpc("global_hourly_clicks", args),
+    supabase.rpc("top_products", { ...args, p_limit: 10 }),
+  ]);
+
+  const error = summaryRes.error ?? dailyRes.error ?? hourlyRes.error ?? topRes.error;
+  const s = ((summaryRes.data ?? [])[0] ?? {}) as Record<string, unknown>;
+
+  const summary: GlobalSummary = {
+    total: n(s.total),
+    unique: n(s.unique_clicks),
+    fb: n(s.fb),
+    wa: n(s.wa),
+    direct: n(s.direct),
+    activeProducts: n(s.active_products),
+  };
+  const daily: DailyPoint[] = ((dailyRes.data ?? []) as Record<string, unknown>[]).map((r) => ({
+    day: String(r.day),
+    total: n(r.total),
+    unique: n(r.unique_clicks),
+  }));
+  const hourly: HourPoint[] = ((hourlyRes.data ?? []) as Record<string, unknown>[]).map((r) => ({
+    hour: n(r.hour),
+    total: n(r.total),
+  }));
+  const top: TopProduct[] = ((topRes.data ?? []) as Record<string, unknown>[]).map((r) => ({
+    id: String(r.product_id),
+    name: String(r.name),
+    slug: String(r.slug),
+    total: n(r.total),
+    unique: n(r.unique_clicks),
+    fb: n(r.fb),
+    wa: n(r.wa),
+    direct: n(r.direct),
+  }));
+
+  return { summary, daily, hourly, top, error };
+}
