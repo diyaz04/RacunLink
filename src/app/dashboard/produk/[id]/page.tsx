@@ -7,6 +7,8 @@ import { requireAdmin } from "@/lib/auth";
 import { formatRupiah, productStatus } from "@/lib/format";
 import { imageUrl, shareUrl } from "@/lib/links";
 import { getProductDaily, getProductSummary, isMissingFunction } from "@/lib/stats";
+import type { CaptionTemplate } from "@/lib/caption";
+import { CaptionPicker } from "@/components/caption-picker";
 import { DailyClicksChart } from "@/components/daily-clicks-chart";
 import { FbPreview } from "@/components/fb-preview";
 import { PageSkeleton } from "@/components/page-skeleton";
@@ -36,12 +38,18 @@ async function Detail({ params }: Pick<PageProps<"/dashboard/produk/[id]">, "par
   if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
   const { supabase } = await requireAdmin();
 
-  const [{ data: product }, { summary, error: sumErr }, { points, error: dailyErr }] = await Promise.all([
+  const [{ data: product }, { data: templates }, { summary, error: sumErr }, { points, error: dailyErr }] = await Promise.all([
     supabase
       .from("products")
-      .select("id, slug, name, price, affiliate_url, image_path, is_active, expires_at")
+      .select("id, slug, name, price, affiliate_url, image_path, is_active, expires_at, category:categories(name)")
       .eq("id", id)
       .maybeSingle(),
+    supabase
+      .from("caption_templates")
+      .select("id, name, body, is_default")
+      .order("is_default", { ascending: false })
+      .order("created_at", { ascending: true })
+      .returns<CaptionTemplate[]>(),
     getProductSummary(supabase, id),
     getProductDaily(supabase, id),
   ]);
@@ -50,6 +58,8 @@ async function Detail({ params }: Pick<PageProps<"/dashboard/produk/[id]">, "par
   const statsError = sumErr ?? dailyErr;
   if (statsError && !isMissingFunction(statsError)) console.error("stats produk", statsError);
   const price = product.price === null ? null : Number(product.price);
+  const cat = product.category as { name: string } | { name: string }[] | null;
+  const categoryName = (Array.isArray(cat) ? cat[0]?.name : cat?.name) ?? null;
   const debugUrl = `https://developers.facebook.com/tools/debug/?q=${encodeURIComponent(shareUrl(product.slug))}`;
 
   return (
@@ -99,6 +109,13 @@ async function Detail({ params }: Pick<PageProps<"/dashboard/produk/[id]">, "par
         </div>
 
         <div className="space-y-4">
+          <section className="rounded-2xl border border-border bg-card p-4">
+            <h2 className="mb-3 font-semibold">Caption siap salin</h2>
+            <CaptionPicker
+              templates={templates ?? []}
+              product={{ name: product.name, price, slug: product.slug, category: categoryName }}
+            />
+          </section>
           {statsError ? (
             <StatsMissingNotice />
           ) : (

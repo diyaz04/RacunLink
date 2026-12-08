@@ -1,0 +1,59 @@
+"use client";
+
+import Link from "next/link";
+import { useState } from "react";
+import { renderCaption, type CaptionTemplate } from "@/lib/caption";
+import { shareUrl } from "@/lib/links";
+import { CopyButton } from "./copy-button";
+
+export function CaptionPicker({
+  templates,
+  product,
+}: {
+  templates: CaptionTemplate[];
+  product: { name: string; price: number | null; slug: string; category: string | null };
+}) {
+  const initial = templates.find((t) => t.is_default) ?? templates[0];
+  const [templateId, setTemplateId] = useState(initial?.id ?? "");
+  const tpl = templates.find((t) => t.id === templateId) ?? initial;
+
+  if (!tpl) {
+    return (
+      <p className="text-sm text-muted">
+        Belum ada template.{" "}
+        <Link href="/dashboard/caption" className="text-accent hover:underline">
+          Buat template caption
+        </Link>
+      </p>
+    );
+  }
+
+  const base = { nama: product.name, harga: product.price, kategori: product.category };
+  const fb = renderCaption(tpl.body, { ...base, link: shareUrl(product.slug, "fb") });
+  const wa = renderCaption(tpl.body, { ...base, link: shareUrl(product.slug, "wa") });
+
+  return (
+    <div className="space-y-3">
+      <label className="block space-y-1.5">
+        <span className="text-sm font-medium">Template</span>
+        <select
+          value={tpl.id}
+          onChange={(e) => setTemplateId(e.target.value)}
+          className="w-full rounded-xl border border-border bg-background px-3 py-2.5 text-sm outline-none focus:border-accent"
+        >
+          {templates.map((t) => (
+            <option key={t.id} value={t.id}>
+              {t.name}
+              {t.is_default ? " (default)" : ""}
+            </option>
+          ))}
+        </select>
+      </label>
+      <p className="whitespace-pre-wrap rounded-xl border border-border bg-background p-3 text-sm">{fb}</p>
+      <div className="grid grid-cols-2 gap-2">
+        <CopyButton text={fb} label="Salin caption FB" />
+        <CopyButton text={wa} label="Salin caption WA" />
+      </div>
+    </div>
+  );
+}
