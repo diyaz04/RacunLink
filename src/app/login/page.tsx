@@ -8,7 +8,8 @@ export const metadata: Metadata = { title: "Masuk" };
 
 const URL_ERRORS: Record<string, string> = {
   "bukan-admin": "Akun ini bukan admin RacunLink.",
-  env: "Konfigurasi Supabase belum diisi di .env.local.",
+  env:
+    "Server belum membaca NEXT_PUBLIC_SUPABASE_URL / NEXT_PUBLIC_SUPABASE_ANON_KEY. Di Netlify: pastikan keduanya terisi, lalu Deploys → Trigger deploy → Clear cache and deploy site (variabel NEXT_PUBLIC_* ditanam saat build). Di lokal: isi .env.local lalu restart npm run dev.",
 };
 
 export default function LoginPage({ searchParams }: PageProps<"/login">) {
