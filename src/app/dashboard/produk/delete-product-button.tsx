@@ -3,6 +3,7 @@
 import { useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Loader2, Trash2 } from "lucide-react";
+import { toast } from "@/components/toaster";
 import { deleteProduct } from "./actions";
 
 export function DeleteProductButton({
@@ -30,6 +31,7 @@ export function DeleteProductButton({
         return;
       }
       dialogRef.current?.close();
+      toast("Produk dihapus");
       if (redirectTo) router.push(redirectTo);
       router.refresh();
     });

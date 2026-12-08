@@ -74,7 +74,7 @@ export function ProductFilters({
         onChange={(e) => push({ kategori: e.target.value })}
         className={selectCls}
       >
-        <option value="">Semua kategori</option>
+        <option value="">Kategori</option>
         <option value="none">Tanpa kategori</option>
         {categories.map((c) => (
           <option key={c.id} value={c.id}>
@@ -88,7 +88,7 @@ export function ProductFilters({
         onChange={(e) => push({ status: e.target.value })}
         className={selectCls}
       >
-        <option value="">Semua status</option>
+        <option value="">Status</option>
         <option value="aktif">Aktif</option>
         <option value="nonaktif">Nonaktif</option>
         <option value="kedaluwarsa">Kedaluwarsa</option>
@@ -100,7 +100,7 @@ export function ProductFilters({
         className={selectCls}
       >
         <option value="terbaru">Terbaru</option>
-        <option value="klik">Klik terbanyak (30 hari)</option>
+        <option value="klik">Klik terbanyak</option>
         <option value="nama">Nama A–Z</option>
       </select>
     </div>

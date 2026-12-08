@@ -8,6 +8,7 @@ import { ShareLinks } from "@/components/share-links";
 import { formatRupiah, toWibInputValue } from "@/lib/format";
 import type { Product } from "@/lib/types";
 import { saveProduct, type SaveState } from "./actions";
+import { toast } from "@/components/toaster";
 import { ImagePicker } from "./image-picker";
 
 type Initial = Pick<Product, "id" | "slug" | "name" | "price" | "affiliate_url" | "is_active" | "expires_at"> & {
@@ -50,6 +51,11 @@ export function ProductForm({
   useEffect(() => () => {
     if (image) URL.revokeObjectURL(image.previewUrl);
   }, [image]);
+
+  useEffect(() => {
+    if (state.status === "ok") toast(state.isNew ? "Produk tersimpan" : "Perubahan tersimpan");
+    else if (state.status === "error") toast.error(state.error);
+  }, [state]);
 
   const handleImage = useCallback((result: { blob: Blob; previewUrl: string } | null) => {
     setImage(result);
@@ -257,7 +263,8 @@ export function ProductForm({
           </p>
         )}
 
-        <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+        {/* HP: tombol simpan menempel di atas bottom nav supaya mudah dijangkau jempol */}
+        <div className="sticky bottom-[calc(3.75rem+env(safe-area-inset-bottom))] z-10 -mx-5 -mb-5 flex gap-2 rounded-b-2xl border-t border-border bg-card/95 px-5 py-3 backdrop-blur sm:static sm:mx-0 sm:mb-0 sm:justify-end sm:rounded-none sm:border-0 sm:bg-transparent sm:p-0 sm:backdrop-blur-none">
           <Link
             href="/dashboard/produk"
             className="rounded-xl border border-border px-5 py-3 text-center font-medium text-muted hover:text-foreground"
@@ -267,7 +274,7 @@ export function ProductForm({
           <button
             type="submit"
             disabled={pending}
-            className="inline-flex items-center justify-center gap-2 rounded-xl bg-accent px-6 py-3 font-semibold text-accent-foreground transition hover:brightness-110 active:scale-[0.98] disabled:opacity-60"
+            className="inline-flex flex-1 items-center justify-center gap-2 rounded-xl bg-accent px-6 py-3 font-semibold text-accent-foreground transition hover:brightness-110 active:scale-[0.98] disabled:opacity-60 sm:flex-none"
           >
             {pending && <Loader2 className="size-4 animate-spin" aria-hidden />}
             {pending ? "Menyimpan…" : isEdit ? "Simpan perubahan" : "Simpan produk"}

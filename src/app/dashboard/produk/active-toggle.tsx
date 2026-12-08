@@ -2,6 +2,7 @@
 
 import { useOptimistic, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
+import { toast } from "@/components/toaster";
 import { setProductActive } from "./actions";
 
 /** Toggle Aktif/Nonaktif langsung dari kartu produk. */
@@ -17,7 +18,12 @@ export function ActiveToggle({ id, isActive, name }: { id: string; isActive: boo
     startTransition(async () => {
       setOptimistic(next);
       const res = await setProductActive(id, next);
-      if (!res.ok) setError(res.error ?? "Gagal.");
+      if (!res.ok) {
+        setError(res.error ?? "Gagal.");
+        toast.error(res.error ?? "Gagal mengubah status.");
+      } else {
+        toast(next ? "Link diaktifkan" : "Link dinonaktifkan");
+      }
       router.refresh();
     });
   }

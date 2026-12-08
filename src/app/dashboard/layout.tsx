@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
+import { BrandMark } from "@/components/brand";
 import { FallbackWarning } from "@/components/fallback-warning";
 import { BottomNav, SidebarNav } from "@/components/dashboard-nav";
 import { LogoutButton } from "@/components/logout-button";
@@ -11,8 +12,8 @@ export const metadata: Metadata = {
 
 function Logo() {
   return (
-    <Link href="/dashboard" className="text-xl font-extrabold tracking-tight">
-      Racun<span className="text-accent">Link</span>
+    <Link href="/dashboard" aria-label="RacunLink, ke dashboard">
+      <BrandMark size="sm" />
     </Link>
   );
 }

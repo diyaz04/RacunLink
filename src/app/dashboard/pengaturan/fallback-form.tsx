@@ -1,11 +1,16 @@
 "use client";
 
-import { useActionState } from "react";
-import { Check, Loader2 } from "lucide-react";
+import { useActionState, useEffect } from "react";
+import { Loader2 } from "lucide-react";
+import { toast } from "@/components/toaster";
 import { saveFallback, type FallbackState } from "./actions";
 
 export function FallbackForm({ initial }: { initial: string }) {
   const [state, action, pending] = useActionState<FallbackState, FormData>(saveFallback, { status: "idle" });
+
+  useEffect(() => {
+    if (state.status === "ok") toast("Link fallback tersimpan");
+  }, [state]);
 
   return (
     <form action={action} className="space-y-3">
@@ -28,11 +33,6 @@ export function FallbackForm({ initial }: { initial: string }) {
       </div>
       {state.status === "error" && <p className="text-sm text-red-300">{state.error}</p>}
       <div className="flex items-center justify-end gap-3">
-        {state.status === "ok" && !pending && (
-          <span className="inline-flex items-center gap-1 text-sm text-accent">
-            <Check className="size-4" aria-hidden /> Tersimpan
-          </span>
-        )}
         <button
           type="submit"
           disabled={pending}

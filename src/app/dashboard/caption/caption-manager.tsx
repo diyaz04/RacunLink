@@ -2,10 +2,11 @@
 
 import { useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { Check, Loader2, Pencil, Plus, Star, Trash2 } from "lucide-react";
+import { Loader2, Pencil, Plus, Star, Trash2 } from "lucide-react";
 import { PLACEHOLDERS, renderCaption, type CaptionTemplate } from "@/lib/caption";
 import { shareUrl } from "@/lib/links";
 import { ConfirmDialog } from "@/components/confirm-dialog";
+import { toast } from "@/components/toaster";
 import { deleteTemplate, saveTemplate, setDefaultTemplate } from "./actions";
 
 const sample = (base: string) => ({
@@ -23,13 +24,8 @@ export function CaptionManager({ templates, shareBase }: { templates: CaptionTem
   const [draft, setDraft] = useState<Draft | null>(null);
   const [toDelete, setToDelete] = useState<CaptionTemplate | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [flash, setFlash] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
 
-  function notify(msg: string) {
-    setFlash(msg);
-    setTimeout(() => setFlash(null), 2500);
-  }
 
   function run(fn: () => Promise<{ ok: boolean; error?: string }>, success: string, after?: () => void) {
     setError(null);
@@ -40,19 +36,13 @@ export function CaptionManager({ templates, shareBase }: { templates: CaptionTem
         return;
       }
       after?.();
-      notify(success);
+      toast(success);
       router.refresh();
     });
   }
 
   return (
     <div className="space-y-4">
-      {flash && (
-        <p role="status" className="flex items-center gap-2 rounded-xl border border-accent/40 bg-accent/10 px-4 py-2.5 text-sm text-accent">
-          <Check className="size-4" aria-hidden /> {flash}
-        </p>
-      )}
-
       {draft ? (
         <Editor
           draft={draft}

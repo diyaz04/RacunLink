@@ -2,15 +2,18 @@
 
 import { useState } from "react";
 import { Check, Copy } from "lucide-react";
+import { toast } from "./toaster";
 
 export function CopyButton({
   text,
   label,
   className = "",
+  toastMessage = "Link tersalin",
 }: {
   text: string;
   label: string;
   className?: string;
+  toastMessage?: string;
 }) {
   const [copied, setCopied] = useState(false);
 
@@ -27,6 +30,7 @@ export function CopyButton({
       ta.remove();
     }
     setCopied(true);
+    toast(toastMessage);
     setTimeout(() => setCopied(false), 1800);
   }
 

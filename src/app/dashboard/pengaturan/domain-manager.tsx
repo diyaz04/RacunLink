@@ -4,6 +4,7 @@ import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Globe, Loader2, Plus, Star, Trash2 } from "lucide-react";
 import { ConfirmDialog } from "@/components/confirm-dialog";
+import { toast } from "@/components/toaster";
 import type { DomainRow } from "@/lib/domains";
 import { addDomain, deleteDomain, setPrimaryDomain, type CategoryResult } from "./actions";
 
@@ -15,7 +16,7 @@ export function DomainManager({ domains, envBase }: { domains: DomainRow[]; envB
   const [newDomain, setNewDomain] = useState("");
   const [toDelete, setToDelete] = useState<DomainRow | null>(null);
 
-  function run(fn: () => Promise<CategoryResult>, after?: () => void, id: string | null = null) {
+  function run(fn: () => Promise<CategoryResult>, after?: () => void, id: string | null = null, success?: string) {
     setError(null);
     setBusyId(id);
     startTransition(async () => {
@@ -26,6 +27,7 @@ export function DomainManager({ domains, envBase }: { domains: DomainRow[]; envB
         return;
       }
       after?.();
+      if (success) toast(success);
       router.refresh();
     });
   }
@@ -43,7 +45,7 @@ export function DomainManager({ domains, envBase }: { domains: DomainRow[]; envB
       <form
         onSubmit={(e) => {
           e.preventDefault();
-          run(() => addDomain(newDomain), () => setNewDomain(""));
+          run(() => addDomain(newDomain), () => setNewDomain(""), null, "Domain ditambahkan");
         }}
         className="flex gap-2"
       >
@@ -89,7 +91,7 @@ export function DomainManager({ domains, envBase }: { domains: DomainRow[]; envB
                   <button
                     type="button"
                     disabled={pending}
-                    onClick={() => run(() => setPrimaryDomain(d.id), undefined, d.id)}
+                    onClick={() => run(() => setPrimaryDomain(d.id), undefined, d.id, `${d.domain} jadi domain utama`)}
                     className="inline-flex items-center gap-1 rounded-lg border border-border px-2.5 py-1 text-xs font-medium hover:border-accent/40 hover:text-accent disabled:opacity-50"
                   >
                     {busyId === d.id ? <Loader2 className="size-3 animate-spin" aria-hidden /> : <Star className="size-3" aria-hidden />}
@@ -124,7 +126,7 @@ export function DomainManager({ domains, envBase }: { domains: DomainRow[]; envB
         pending={pending}
         error={toDelete ? error : null}
         onClose={() => !pending && setToDelete(null)}
-        onConfirm={() => toDelete && run(() => deleteDomain(toDelete.id), () => setToDelete(null))}
+        onConfirm={() => toDelete && run(() => deleteDomain(toDelete.id), () => setToDelete(null), null, "Domain dihapus")}
       >
         <span className="font-mono text-foreground">{toDelete?.domain}</span> dihapus dari daftar. Link yang sudah
         dibagikan dengan domain ini tetap jalan selama domainnya masih tersambung di Netlify.

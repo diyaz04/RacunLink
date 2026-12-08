@@ -46,11 +46,19 @@ export default function ProductsPage({ searchParams }: PageProps<"/dashboard/pro
         <h1 className="text-2xl font-bold">Produk</h1>
         <Link
           href="/dashboard/produk/baru"
-          className="inline-flex items-center gap-2 rounded-xl bg-accent px-4 py-2.5 font-semibold text-accent-foreground transition hover:brightness-110 active:scale-[0.98]"
+          className="hidden items-center gap-2 rounded-xl bg-accent px-4 py-2.5 font-semibold text-accent-foreground transition hover:brightness-110 active:scale-[0.98] sm:inline-flex"
         >
           <Plus className="size-5" aria-hidden /> Tambah Produk
         </Link>
       </div>
+      {/* HP: tombol tambah di jangkauan jempol, di atas bottom nav */}
+      <Link
+        href="/dashboard/produk/baru"
+        aria-label="Tambah Produk"
+        className="fixed right-4 bottom-20 z-30 grid size-14 place-items-center rounded-full bg-accent text-accent-foreground shadow-lg shadow-black/50 transition active:scale-95 sm:hidden"
+      >
+        <Plus className="size-7" aria-hidden />
+      </Link>
       <Suspense fallback={<ListSkeleton />}>
         <ProductList searchParams={searchParams} />
       </Suspense>
@@ -179,16 +187,16 @@ function ProductCard({ p, s, statsReady, shareBase }: { p: Row; s: ProductStats;
   const href = `/dashboard/produk/${p.id}`;
   return (
     <li className="flex flex-col overflow-hidden rounded-2xl border border-border bg-card">
-      <Link href={href} className="block">
+      <Link href={href} className="relative block">
         <ProductImage src={imageUrl(p.image_path)} alt={p.name} />
+        <span className="absolute top-2 left-2 rounded-full bg-background/85 shadow-sm backdrop-blur">
+          <StatusBadge status={productStatus(p)} />
+        </span>
       </Link>
       <div className="flex flex-1 flex-col gap-3 p-4">
-        <div className="flex items-start justify-between gap-2">
-          <Link href={href} className="line-clamp-2 font-semibold hover:text-accent">
-            {p.name}
-          </Link>
-          <StatusBadge status={productStatus(p)} />
-        </div>
+        <Link href={href} className="line-clamp-2 font-semibold hover:text-accent">
+          {p.name}
+        </Link>
         {p.category && (
           <p className="-mt-2 inline-flex items-center gap-1 text-xs text-muted">
             <Tag className="size-3" aria-hidden /> {p.category.name}

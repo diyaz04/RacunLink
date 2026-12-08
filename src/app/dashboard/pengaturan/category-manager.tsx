@@ -4,6 +4,7 @@ import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Check, Loader2, Pencil, Plus, Trash2, X } from "lucide-react";
 import { ConfirmDialog } from "@/components/confirm-dialog";
+import { toast } from "@/components/toaster";
 import { createCategory, deleteCategory, renameCategory, type CategoryResult } from "./actions";
 
 export type CategoryRow = { id: string; name: string; productCount: number };
@@ -19,7 +20,7 @@ export function CategoryManager({ categories }: { categories: CategoryRow[] }) {
   const [editing, setEditing] = useState<{ id: string; name: string } | null>(null);
   const [toDelete, setToDelete] = useState<CategoryRow | null>(null);
 
-  function run(fn: () => Promise<CategoryResult>, after?: () => void) {
+  function run(fn: () => Promise<CategoryResult>, after?: () => void, success?: string) {
     setError(null);
     startTransition(async () => {
       const res = await fn();
@@ -28,6 +29,7 @@ export function CategoryManager({ categories }: { categories: CategoryRow[] }) {
         return;
       }
       after?.();
+      if (success) toast(success);
       router.refresh();
     });
   }
@@ -37,7 +39,7 @@ export function CategoryManager({ categories }: { categories: CategoryRow[] }) {
       <form
         onSubmit={(e) => {
           e.preventDefault();
-          run(() => createCategory(newName), () => setNewName(""));
+          run(() => createCategory(newName), () => setNewName(""), "Kategori ditambahkan");
         }}
         className="flex gap-2"
       >
@@ -72,7 +74,7 @@ export function CategoryManager({ categories }: { categories: CategoryRow[] }) {
                 <form
                   onSubmit={(e) => {
                     e.preventDefault();
-                    run(() => renameCategory(c.id, editing.name), () => setEditing(null));
+                    run(() => renameCategory(c.id, editing.name), () => setEditing(null), "Nama kategori diganti");
                   }}
                   className="flex flex-1 items-center gap-2"
                 >
@@ -130,7 +132,7 @@ export function CategoryManager({ categories }: { categories: CategoryRow[] }) {
         pending={pending}
         error={toDelete ? error : null}
         onClose={() => !pending && setToDelete(null)}
-        onConfirm={() => toDelete && run(() => deleteCategory(toDelete.id), () => setToDelete(null))}
+        onConfirm={() => toDelete && run(() => deleteCategory(toDelete.id), () => setToDelete(null), "Kategori dihapus")}
       >
         Kategori <span className="font-medium text-foreground">{toDelete?.name}</span> dihapus.
         {toDelete && toDelete.productCount > 0 && ` ${toDelete.productCount} produk di dalamnya jadi tanpa kategori (produk tidak ikut terhapus).`}

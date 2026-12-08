@@ -53,8 +53,8 @@ export function CaptionPicker({
       </label>
       <p className="whitespace-pre-wrap rounded-xl border border-border bg-background p-3 text-sm">{fb}</p>
       <div className="grid grid-cols-2 gap-2">
-        <CopyButton text={fb} label="Salin caption FB" />
-        <CopyButton text={wa} label="Salin caption WA" />
+        <CopyButton text={fb} label="Salin caption FB" toastMessage="Caption FB tersalin" />
+        <CopyButton text={wa} label="Salin caption WA" toastMessage="Caption WA tersalin" />
       </div>
     </div>
   );
