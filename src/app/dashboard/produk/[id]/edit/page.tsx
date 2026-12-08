@@ -33,7 +33,7 @@ async function EditContent({ params }: Pick<PageProps<"/dashboard/produk/[id]/ed
   const [{ data: product }, { data: cats }, shareBase] = await Promise.all([
     supabase
       .from("products")
-      .select("id, slug, name, price, affiliate_url, image_path, is_active, expires_at, category:categories(name)")
+      .select("*, category:categories(name)") // "*": kolom preview_* (migrasi 004) opsional
       .eq("id", id)
       .maybeSingle(),
     supabase.from("categories").select("name").order("name"),
@@ -61,6 +61,8 @@ async function EditContent({ params }: Pick<PageProps<"/dashboard/produk/[id]/ed
           affiliate_url: product.affiliate_url,
           is_active: product.is_active,
           expires_at: product.expires_at,
+          preview_title: product.preview_title ?? null,
+          preview_description: product.preview_description ?? null,
           imageSrc: imageUrl(product.image_path),
         }}
       />

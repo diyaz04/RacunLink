@@ -5,13 +5,27 @@ import { requireAdmin } from "@/lib/auth";
 import { fromWibInputValue } from "@/lib/format";
 import { generateSlug } from "@/lib/slug";
 import { cloudinaryReady, destroyImage, publicIdFromUrl, uploadImage } from "@/lib/cloudinary";
+import { PREVIEW_DESCRIPTION_MAX, PREVIEW_TITLE_MAX } from "@/lib/preview";
 
 /** Bucket lama Supabase Storage — hanya untuk menghapus gambar produk lama (sebelum pindah ke Cloudinary). */
 const LEGACY_BUCKET = "product-images";
 /** Gambar sudah dikompres di browser (target < 300 KB); ini batas pengaman di server. */
 const MAX_UPLOAD_BYTES = 1024 * 1024;
 
-export type FieldErrors = Partial<Record<"name" | "price" | "affiliate_url" | "image" | "expires_at" | "category", string>>;
+export type FieldErrors = Partial<
+  Record<
+    "name" | "price" | "affiliate_url" | "image" | "expires_at" | "category" | "preview_title" | "preview_description",
+    string
+  >
+>;
+
+/** Kolom preview_* belum ada (SQL migrasi 004 belum dijalankan). */
+const MISSING_PREVIEW_SQL =
+  "Kolom judul/deskripsi preview belum ada. Jalankan supabase/migrations/004_preview_text.sql di Supabase SQL Editor dulu.";
+
+function isMissingColumn(error: { code?: string; message?: string } | null): boolean {
+  return Boolean(error && (error.code === "PGRST204" || error.code === "42703") && /preview_/.test(error.message ?? ""));
+}
 
 export type SaveState =
   | { status: "idle" }
@@ -24,6 +38,8 @@ type ParsedInput = {
   affiliate_url: string;
   is_active: boolean;
   expires_at: string | null;
+  /** Hanya diisi kalau ada isinya / sebelumnya pernah diisi — supaya simpan tetap jalan sebelum migrasi 004. */
+  preview?: { preview_title: string | null; preview_description: string | null };
 };
 
 function parseInput(formData: FormData): { data?: ParsedInput; fieldErrors: FieldErrors } {
@@ -65,8 +81,19 @@ function parseInput(formData: FormData): { data?: ParsedInput; fieldErrors: Fiel
     if (!expires_at) fieldErrors.expires_at = "Tanggal kedaluwarsa tidak valid.";
   }
 
+  const previewTitle = String(formData.get("preview_title") ?? "").trim().replace(/\s+/g, " ");
+  if (previewTitle.length > PREVIEW_TITLE_MAX) fieldErrors.preview_title = `Maksimal ${PREVIEW_TITLE_MAX} karakter.`;
+  const previewDescription = String(formData.get("preview_description") ?? "").trim().replace(/\s+/g, " ");
+  if (previewDescription.length > PREVIEW_DESCRIPTION_MAX) {
+    fieldErrors.preview_description = `Maksimal ${PREVIEW_DESCRIPTION_MAX} karakter.`;
+  }
+  const preview =
+    previewTitle || previewDescription || formData.get("had_preview") === "1"
+      ? { preview_title: previewTitle || null, preview_description: previewDescription || null }
+      : undefined;
+
   if (Object.keys(fieldErrors).length) return { fieldErrors };
-  return { data: { name, price, affiliate_url, is_active, expires_at }, fieldErrors };
+  return { data: { name, price, affiliate_url, is_active, expires_at, preview }, fieldErrors };
 }
 
 function getImage(formData: FormData): { file: File | null; error?: string } {
@@ -142,7 +169,8 @@ export async function saveProduct(_prev: SaveState, formData: FormData): Promise
   if (category.error) {
     return { status: "error", error: category.error, fieldErrors: { category: category.error } };
   }
-  const row = { ...data, category_id: category.id };
+  const { preview, ...fields } = data;
+  const row = { ...fields, ...preview, category_id: category.id };
 
   // ---------------- Tambah produk ----------------
   if (!id) {
@@ -154,6 +182,7 @@ export async function saveProduct(_prev: SaveState, formData: FormData): Promise
         .select("id, slug")
         .single();
       if (inserted) created = inserted;
+      else if (isMissingColumn(error)) return { status: "error", error: MISSING_PREVIEW_SQL };
       else if (error?.code !== "23505") {
         console.error("insert product", error);
         return { status: "error", error: "Gagal menyimpan produk. Coba lagi." };
@@ -206,6 +235,7 @@ export async function saveProduct(_prev: SaveState, formData: FormData): Promise
   if (updErr) {
     console.error("update product", updErr);
     if (uploaded) await destroyImage(uploaded.publicId);
+    if (isMissingColumn(updErr)) return { status: "error", error: MISSING_PREVIEW_SQL };
     return { status: "error", error: "Gagal menyimpan perubahan. Coba lagi." };
   }
 

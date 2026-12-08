@@ -10,8 +10,12 @@ import type { Product } from "@/lib/types";
 import { saveProduct, type SaveState } from "./actions";
 import { toast } from "@/components/toaster";
 import { ImagePicker } from "./image-picker";
+import { PREVIEW_DESCRIPTION_MAX, PREVIEW_TITLE_MAX } from "@/lib/preview";
 
-type Initial = Pick<Product, "id" | "slug" | "name" | "price" | "affiliate_url" | "is_active" | "expires_at"> & {
+type Initial = Pick<
+  Product,
+  "id" | "slug" | "name" | "price" | "affiliate_url" | "is_active" | "expires_at" | "preview_title" | "preview_description"
+> & {
   imageSrc: string | null;
   categoryName: string | null;
 };
@@ -47,6 +51,8 @@ export function ProductForm({
   const [image, setImage] = useState<{ blob: Blob; previewUrl: string } | null>(null);
   const [isActive, setIsActive] = useState(initial?.is_active ?? true);
   const [expires, setExpires] = useState(toWibInputValue(initial?.expires_at));
+  const [previewTitle, setPreviewTitle] = useState(initial?.preview_title ?? "");
+  const [previewDesc, setPreviewDesc] = useState(initial?.preview_description ?? "");
 
   useEffect(() => () => {
     if (image) URL.revokeObjectURL(image.previewUrl);
@@ -102,7 +108,14 @@ export function ProductForm({
             </Link>
           </div>
         </div>
-        <FbPreview imageSrc={previewSrc} name={name} price={price} base={shareBase} />
+        <FbPreview
+          imageSrc={previewSrc}
+          name={name}
+          price={price}
+          title={previewTitle}
+          description={previewDesc}
+          base={shareBase}
+        />
       </div>
     );
   }
@@ -255,6 +268,57 @@ export function ProductForm({
           </div>
         </fieldset>
 
+        <fieldset className="space-y-3 rounded-xl border border-border p-4">
+          <legend className="px-1 text-sm font-medium">Teks kartu preview FB/WA</legend>
+          <p className="text-xs text-muted">
+            Opsional. Kosongkan untuk memakai nama produk dan harga. Tulisan domain di kartu tetap tampil (aturan Facebook).
+          </p>
+          {initial && (initial.preview_title || initial.preview_description) && (
+            <input type="hidden" name="had_preview" value="1" />
+          )}
+          <div className="space-y-1.5">
+            <label htmlFor="preview_title" className="flex justify-between text-sm font-medium">
+              <span>Judul preview</span>
+              <span className="font-normal text-muted">
+                {previewTitle.length}/{PREVIEW_TITLE_MAX}
+              </span>
+            </label>
+            <input
+              id="preview_title"
+              name="preview_title"
+              maxLength={PREVIEW_TITLE_MAX}
+              value={previewTitle}
+              onChange={(e) => setPreviewTitle(e.target.value)}
+              placeholder={name || "Sama dengan nama produk"}
+              className={`${inputCls} ${fieldErrors.preview_title ? "border-red-500/60" : "border-border"}`}
+            />
+            {fieldErrors.preview_title && <p className="text-sm text-red-300">{fieldErrors.preview_title}</p>}
+          </div>
+          <div className="space-y-1.5">
+            <label htmlFor="preview_description" className="flex justify-between text-sm font-medium">
+              <span>Deskripsi preview</span>
+              <span className="font-normal text-muted">
+                {previewDesc.length}/{PREVIEW_DESCRIPTION_MAX}
+              </span>
+            </label>
+            <textarea
+              id="preview_description"
+              name="preview_description"
+              rows={2}
+              maxLength={PREVIEW_DESCRIPTION_MAX}
+              value={previewDesc}
+              onChange={(e) => setPreviewDesc(e.target.value)}
+              placeholder="Kosong = teks harga otomatis"
+              className={`${inputCls} resize-none ${fieldErrors.preview_description ? "border-red-500/60" : "border-border"}`}
+            />
+            {fieldErrors.preview_description ? (
+              <p className="text-sm text-red-300">{fieldErrors.preview_description}</p>
+            ) : (
+              <p className="text-xs text-muted">Di HP, Facebook biasanya hanya menampilkan judul.</p>
+            )}
+          </div>
+        </fieldset>
+
         <ImagePicker onChange={handleImage} hasImage={Boolean(previewSrc)} error={fieldErrors.image} />
 
         {state.status === "error" && (
@@ -284,7 +348,14 @@ export function ProductForm({
 
       <aside className="space-y-2 lg:sticky lg:top-8 lg:self-start">
         <p className="text-sm font-medium text-muted">Pratinjau di Facebook</p>
-        <FbPreview imageSrc={previewSrc} name={name} price={price} base={shareBase} />
+        <FbPreview
+          imageSrc={previewSrc}
+          name={name}
+          price={price}
+          title={previewTitle}
+          description={previewDesc}
+          base={shareBase}
+        />
         {price !== null && <p className="text-xs text-muted">Harga tampil: {formatRupiah(price)}</p>}
       </aside>
     </form>

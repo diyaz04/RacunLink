@@ -15,7 +15,7 @@ npm run dev
 ```
 
 Buka http://localhost:3000/login. SQL database ada di `supabase/migrations/` dan dijalankan manual
-lewat Supabase → SQL Editor, berurutan (001, 002, 003).
+lewat Supabase → SQL Editor, berurutan (001, 002, 003, 004).
 
 ## Deploy ke Netlify
 

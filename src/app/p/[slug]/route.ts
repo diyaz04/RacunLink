@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import { after, type NextRequest } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { formatRupiah } from "@/lib/format";
+import { previewDescription, previewTitle } from "@/lib/preview";
 import { imageUrl, shareUrl, siteUrl } from "@/lib/links";
 
 /**
@@ -29,6 +29,9 @@ type ProductRow = {
   image_path: string | null;
   is_active: boolean;
   expires_at: string | null;
+  /** Kolom dari migrasi 004; undefined kalau SQL-nya belum dijalankan. */
+  preview_title?: string | null;
+  preview_description?: string | null;
 };
 
 // Header no-cache untuk SEMUA respons route ini. Bot dan manusia memakai URL yang sama,
@@ -117,7 +120,8 @@ async function lookup(slug: string): Promise<{ product: ProductRow | null; fallb
     const [productRes, settingsRes] = await Promise.all([
       supabase
         .from("products")
-        .select("id, slug, name, price, affiliate_url, image_path, is_active, expires_at")
+        // "*" supaya tetap jalan walau kolom preview_* (migrasi 004) belum ada.
+        .select("*")
         .eq("slug", slug)
         .maybeSingle<ProductRow>(),
       supabase.from("settings").select("default_affiliate_url").eq("id", 1).maybeSingle(),
@@ -212,13 +216,8 @@ function requestOrigin(request: NextRequest): string {
 }
 
 function ogHtml(p: ProductRow, origin: string): string {
-  const title = escapeHtml(p.name);
-  const price = p.price === null || p.price === "" ? null : Number(p.price);
-  const description = escapeHtml(
-    price !== null && Number.isFinite(price)
-      ? `Harga ${formatRupiah(price)} — cek detailnya di sini`
-      : "Cek detailnya di sini",
-  );
+  const title = escapeHtml(previewTitle(p));
+  const description = escapeHtml(previewDescription(p));
   const url = escapeHtml(shareUrl(p.slug, undefined, origin));
   const image = imageUrl(p.image_path);
 

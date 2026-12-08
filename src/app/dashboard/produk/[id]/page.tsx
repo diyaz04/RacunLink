@@ -43,7 +43,7 @@ async function Detail({ params }: Pick<PageProps<"/dashboard/produk/[id]">, "par
   const [{ data: product }, { data: templates }, { summary, error: sumErr }, { points, error: dailyErr }] = await Promise.all([
     supabase
       .from("products")
-      .select("id, slug, name, price, affiliate_url, image_path, is_active, expires_at, category:categories(name)")
+      .select("*, category:categories(name)") // "*": kolom preview_* (migrasi 004) opsional
       .eq("id", id)
       .maybeSingle(),
     supabase
@@ -92,7 +92,14 @@ async function Detail({ params }: Pick<PageProps<"/dashboard/produk/[id]">, "par
 
       <div className="grid gap-6 lg:grid-cols-[380px_1fr]">
         <div className="space-y-4">
-          <FbPreview imageSrc={imageUrl(product.image_path)} name={product.name} price={price} base={shareBase} />
+          <FbPreview
+            imageSrc={imageUrl(product.image_path)}
+            name={product.name}
+            price={price}
+            title={product.preview_title}
+            description={product.preview_description}
+            base={shareBase}
+          />
           <div className="space-y-3 rounded-2xl border border-border bg-card p-4">
             <p className="text-sm font-medium">Link share</p>
             <ShareLinks slug={product.slug} base={shareBase} />
