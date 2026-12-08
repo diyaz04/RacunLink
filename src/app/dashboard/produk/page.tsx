@@ -12,6 +12,7 @@ import { ProductImage } from "@/components/product-image";
 import { SourceBadges } from "@/components/source-badges";
 import { StatusBadge } from "@/components/status-badge";
 import { StatsMissingNotice } from "@/components/stats-missing-notice";
+import { ActiveToggle } from "./active-toggle";
 import { DeleteProductButton } from "./delete-product-button";
 
 export const metadata: Metadata = { title: "Produk" };
@@ -113,6 +114,7 @@ async function ProductList() {
                   </span>
                 </div>
                 {statsReady && <SourceBadges counts={s} />}
+                <ActiveToggle id={p.id} isActive={p.is_active} name={p.name} />
                 <div className="mt-auto flex gap-2 pt-1">
                   <CopyButton text={shareUrl(p.slug, "fb")} label="FB" className="flex-1" />
                   <CopyButton text={shareUrl(p.slug, "wa")} label="WA" className="flex-1" />

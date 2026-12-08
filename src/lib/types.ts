@@ -12,4 +12,4 @@ export type Product = {
   updated_at: string;
 };
 
-export type ProductStatus = "aktif" | "nonaktif" | "kedaluwarsa";
+export type ProductStatus = "aktif" | "segera" | "nonaktif" | "kedaluwarsa";

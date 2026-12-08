@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { Suspense } from "react";
+import { FallbackWarning } from "@/components/fallback-warning";
 import { BottomNav, SidebarNav } from "@/components/dashboard-nav";
 import { LogoutButton } from "@/components/logout-button";
 
@@ -36,7 +38,12 @@ export default function DashboardLayout({ children }: LayoutProps<"/dashboard">)
           <LogoutButton compact />
         </header>
 
-        <main className="flex-1 px-4 pt-6 pb-24 md:px-8 md:pt-8 md:pb-10">{children}</main>
+        <main className="flex-1 px-4 pt-6 pb-24 md:px-8 md:pt-8 md:pb-10">
+          <Suspense>
+            <FallbackWarning />
+          </Suspense>
+          {children}
+        </main>
       </div>
 
       <BottomNav />

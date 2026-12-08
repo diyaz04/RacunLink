@@ -2,20 +2,27 @@
 
 import { revalidatePath } from "next/cache";
 import { requireAdmin } from "@/lib/auth";
+import { fromWibInputValue } from "@/lib/format";
 import { generateSlug } from "@/lib/slug";
 
 const BUCKET = "product-images";
 /** Gambar sudah dikompres di browser (target < 300 KB); ini batas pengaman di server. */
 const MAX_UPLOAD_BYTES = 1024 * 1024;
 
-export type FieldErrors = Partial<Record<"name" | "price" | "affiliate_url" | "image", string>>;
+export type FieldErrors = Partial<Record<"name" | "price" | "affiliate_url" | "image" | "expires_at", string>>;
 
 export type SaveState =
   | { status: "idle" }
   | { status: "error"; error: string; fieldErrors?: FieldErrors }
   | { status: "ok"; product: { id: string; slug: string; name: string }; isNew: boolean };
 
-type ParsedInput = { name: string; price: number | null; affiliate_url: string };
+type ParsedInput = {
+  name: string;
+  price: number | null;
+  affiliate_url: string;
+  is_active: boolean;
+  expires_at: string | null;
+};
 
 function parseInput(formData: FormData): { data?: ParsedInput; fieldErrors: FieldErrors } {
   const fieldErrors: FieldErrors = {};
@@ -46,8 +53,18 @@ function parseInput(formData: FormData): { data?: ParsedInput; fieldErrors: Fiel
     }
   }
 
+  const is_active = formData.get("is_active") === "on";
+
+  // Input datetime-local diisi dalam WIB → disimpan sebagai timestamptz (UTC).
+  const rawExpires = String(formData.get("expires_at") ?? "").trim();
+  let expires_at: string | null = null;
+  if (rawExpires) {
+    expires_at = fromWibInputValue(rawExpires);
+    if (!expires_at) fieldErrors.expires_at = "Tanggal kedaluwarsa tidak valid.";
+  }
+
   if (Object.keys(fieldErrors).length) return { fieldErrors };
-  return { data: { name, price, affiliate_url }, fieldErrors };
+  return { data: { name, price, affiliate_url, is_active, expires_at }, fieldErrors };
 }
 
 function getImage(formData: FormData): { file: File | null; error?: string } {
@@ -163,6 +180,18 @@ export async function saveProduct(_prev: SaveState, formData: FormData): Promise
 
   revalidatePath("/dashboard", "layout");
   return { status: "ok", isNew: false, product: { id, slug: existing.slug, name: data.name } };
+}
+
+/** Toggle cepat Aktif/Nonaktif dari daftar produk. */
+export async function setProductActive(id: string, isActive: boolean): Promise<{ ok: boolean; error?: string }> {
+  const { supabase } = await requireAdmin();
+  const { error } = await supabase.from("products").update({ is_active: isActive }).eq("id", id);
+  if (error) {
+    console.error("toggle active", error);
+    return { ok: false, error: "Gagal mengubah status." };
+  }
+  revalidatePath("/dashboard", "layout");
+  return { ok: true };
 }
 
 export async function deleteProduct(id: string): Promise<{ ok: boolean; error?: string }> {

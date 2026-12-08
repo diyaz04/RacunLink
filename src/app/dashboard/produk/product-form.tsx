@@ -5,12 +5,12 @@ import { useActionState, useCallback, useEffect, useState, useTransition } from 
 import { CheckCircle2, Loader2 } from "lucide-react";
 import { FbPreview } from "@/components/fb-preview";
 import { ShareLinks } from "@/components/share-links";
-import { formatRupiah } from "@/lib/format";
+import { formatRupiah, toWibInputValue } from "@/lib/format";
 import type { Product } from "@/lib/types";
 import { saveProduct, type SaveState } from "./actions";
 import { ImagePicker } from "./image-picker";
 
-type Initial = Pick<Product, "id" | "slug" | "name" | "price" | "affiliate_url"> & {
+type Initial = Pick<Product, "id" | "slug" | "name" | "price" | "affiliate_url" | "is_active" | "expires_at"> & {
   imageSrc: string | null;
 };
 
@@ -31,6 +31,8 @@ export function ProductForm({ initial, onReset }: { initial?: Initial; onReset?:
   const [name, setName] = useState(initial?.name ?? "");
   const [priceText, setPriceText] = useState(initial?.price != null ? String(initial.price) : "");
   const [image, setImage] = useState<{ blob: Blob; previewUrl: string } | null>(null);
+  const [isActive, setIsActive] = useState(initial?.is_active ?? true);
+  const [expires, setExpires] = useState(toWibInputValue(initial?.expires_at));
 
   useEffect(() => () => {
     if (image) URL.revokeObjectURL(image.previewUrl);
@@ -48,6 +50,9 @@ export function ProductForm({ initial, onReset }: { initial?: Initial; onReset?:
     e.preventDefault();
     const fd = new FormData(e.currentTarget);
     fd.set("price", priceText);
+    if (isActive) fd.set("is_active", "on");
+    else fd.delete("is_active");
+    fd.set("expires_at", expires);
     if (image) fd.set("image", new File([image.blob], "image.jpg", { type: "image/jpeg" }));
     startTransition(() => formAction(fd));
   }
@@ -153,6 +158,57 @@ export function ProductForm({ initial, onReset }: { initial?: Initial; onReset?:
             isEdit && <p className="text-xs text-muted">Link share tidak berubah walau link ini diganti.</p>
           )}
         </div>
+
+        <fieldset className="space-y-3 rounded-xl border border-border p-4">
+          <legend className="px-1 text-sm font-medium">Masa promo</legend>
+          <label className="flex cursor-pointer items-center justify-between gap-3">
+            <span>
+              <span className="block text-sm font-medium">Aktif</span>
+              <span className="block text-xs text-muted">
+                Kalau nonaktif, link share dialihkan ke link fallback.
+              </span>
+            </span>
+            <input
+              type="checkbox"
+              role="switch"
+              checked={isActive}
+              onChange={(e) => setIsActive(e.target.checked)}
+              className="peer sr-only"
+            />
+            <span
+              aria-hidden
+              className="relative h-6 w-11 shrink-0 rounded-full bg-white/15 transition peer-checked:bg-accent peer-focus-visible:ring-2 peer-focus-visible:ring-accent/50 after:absolute after:top-0.5 after:left-0.5 after:size-5 after:rounded-full after:bg-white after:transition peer-checked:after:translate-x-5 peer-checked:after:bg-accent-foreground"
+            />
+          </label>
+          <div className="space-y-1.5">
+            <label htmlFor="expires_at" className="text-sm font-medium">
+              Kedaluwarsa <span className="font-normal text-muted">(opsional, WIB)</span>
+            </label>
+            <div className="flex gap-2">
+              <input
+                id="expires_at"
+                type="datetime-local"
+                value={expires}
+                onChange={(e) => setExpires(e.target.value)}
+                className={`${inputCls} ${fieldErrors.expires_at ? "border-red-500/60" : "border-border"}`}
+              />
+              {expires && (
+                <button
+                  type="button"
+                  onClick={() => setExpires("")}
+                  className="shrink-0 rounded-xl border border-border px-3 text-sm text-muted hover:text-foreground"
+                >
+                  Hapus
+                </button>
+              )}
+            </div>
+            {fieldErrors.expires_at ? (
+              <p className="text-sm text-red-300">{fieldErrors.expires_at}</p>
+            ) : (
+              <p className="text-xs text-muted">Lewat tanggal ini, link otomatis dialihkan ke link fallback.</p>
+            )}
+          </div>
+        </fieldset>
 
         <ImagePicker onChange={handleImage} hasImage={Boolean(previewSrc)} error={fieldErrors.image} />
 

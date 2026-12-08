@@ -31,7 +31,7 @@ async function EditContent({ params }: Pick<PageProps<"/dashboard/produk/[id]/ed
   if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
   const { data: product } = await supabase
     .from("products")
-    .select("id, slug, name, price, affiliate_url, image_path")
+    .select("id, slug, name, price, affiliate_url, image_path, is_active, expires_at")
     .eq("id", id)
     .maybeSingle();
   if (!product) notFound();
@@ -49,6 +49,8 @@ async function EditContent({ params }: Pick<PageProps<"/dashboard/produk/[id]/ed
           name: product.name,
           price: product.price === null ? null : Number(product.price),
           affiliate_url: product.affiliate_url,
+          is_active: product.is_active,
+          expires_at: product.expires_at,
           imageSrc: imageUrl(product.image_path),
         }}
       />
