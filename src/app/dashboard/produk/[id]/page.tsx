@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { ArrowLeft, ExternalLink, Pencil, RefreshCw } from "lucide-react";
 import { requireAdmin } from "@/lib/auth";
+import { getShareBase } from "@/lib/domains";
 import { formatRupiah, productStatus } from "@/lib/format";
 import { imageUrl, shareUrl } from "@/lib/links";
 import { getProductDaily, getProductSummary, isMissingFunction } from "@/lib/stats";
@@ -37,6 +38,7 @@ async function Detail({ params }: Pick<PageProps<"/dashboard/produk/[id]">, "par
   const { id } = await params;
   if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
   const { supabase } = await requireAdmin();
+  const shareBase = await getShareBase();
 
   const [{ data: product }, { data: templates }, { summary, error: sumErr }, { points, error: dailyErr }] = await Promise.all([
     supabase
@@ -60,7 +62,7 @@ async function Detail({ params }: Pick<PageProps<"/dashboard/produk/[id]">, "par
   const price = product.price === null ? null : Number(product.price);
   const cat = product.category as { name: string } | { name: string }[] | null;
   const categoryName = (Array.isArray(cat) ? cat[0]?.name : cat?.name) ?? null;
-  const debugUrl = `https://developers.facebook.com/tools/debug/?q=${encodeURIComponent(shareUrl(product.slug))}`;
+  const debugUrl = `https://developers.facebook.com/tools/debug/?q=${encodeURIComponent(shareUrl(product.slug, undefined, shareBase))}`;
 
   return (
     <div className="space-y-6">
@@ -90,10 +92,10 @@ async function Detail({ params }: Pick<PageProps<"/dashboard/produk/[id]">, "par
 
       <div className="grid gap-6 lg:grid-cols-[380px_1fr]">
         <div className="space-y-4">
-          <FbPreview imageSrc={imageUrl(product.image_path)} name={product.name} price={price} />
+          <FbPreview imageSrc={imageUrl(product.image_path)} name={product.name} price={price} base={shareBase} />
           <div className="space-y-3 rounded-2xl border border-border bg-card p-4">
             <p className="text-sm font-medium">Link share</p>
-            <ShareLinks slug={product.slug} />
+            <ShareLinks slug={product.slug} base={shareBase} />
             <a
               href={debugUrl}
               target="_blank"
@@ -112,6 +114,7 @@ async function Detail({ params }: Pick<PageProps<"/dashboard/produk/[id]">, "par
           <section className="rounded-2xl border border-border bg-card p-4">
             <h2 className="mb-3 font-semibold">Caption siap salin</h2>
             <CaptionPicker
+              shareBase={shareBase}
               templates={templates ?? []}
               product={{ name: product.name, price, slug: product.slug, category: categoryName }}
             />

@@ -2,7 +2,10 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { requireAdmin } from "@/lib/auth";
 import { PageSkeleton } from "@/components/page-skeleton";
+import { siteUrl } from "@/lib/links";
+import type { DomainRow } from "@/lib/domains";
 import { CategoryManager } from "./category-manager";
+import { DomainManager } from "./domain-manager";
 import { FallbackForm } from "./fallback-form";
 
 export const metadata: Metadata = { title: "Pengaturan" };
@@ -20,9 +23,15 @@ export default function SettingsPage() {
 
 async function Content() {
   const { supabase } = await requireAdmin();
-  const [{ data }, { data: cats }] = await Promise.all([
+  const [{ data }, { data: cats }, { data: domains }] = await Promise.all([
     supabase.from("settings").select("default_affiliate_url").eq("id", 1).maybeSingle(),
     supabase.from("categories").select("id, name, products(count)").order("name"),
+    supabase
+      .from("domains")
+      .select("id, domain, is_primary")
+      .order("is_primary", { ascending: false })
+      .order("created_at", { ascending: true })
+      .returns<DomainRow[]>(),
   ]);
   const categories = (cats ?? []).map((c) => ({
     id: c.id as string,
@@ -40,6 +49,16 @@ async function Content() {
           </p>
         </div>
         <FallbackForm initial={data?.default_affiliate_url ?? ""} />
+      </section>
+
+      <section id="domain" className="scroll-mt-20 space-y-4 rounded-2xl border border-border bg-card p-5">
+        <div>
+          <h2 className="font-semibold">Domain</h2>
+          <p className="mt-1 text-sm text-muted">
+            Link share dibuat dengan domain utama. Simpan domain cadangan untuk jaga-jaga kalau domain utama diblokir.
+          </p>
+        </div>
+        <DomainManager domains={domains ?? []} envBase={siteUrl()} />
       </section>
 
       <section id="kategori" className="scroll-mt-20 space-y-4 rounded-2xl border border-border bg-card p-5">

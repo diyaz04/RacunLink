@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { ArrowLeft } from "lucide-react";
 import { requireAdmin } from "@/lib/auth";
+import { getShareBase } from "@/lib/domains";
 import { imageUrl } from "@/lib/links";
 import { PageSkeleton } from "@/components/page-skeleton";
 import { ProductForm } from "../../product-form";
@@ -29,13 +30,14 @@ async function EditContent({ params }: Pick<PageProps<"/dashboard/produk/[id]/ed
   const { supabase } = await requireAdmin();
 
   if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
-  const [{ data: product }, { data: cats }] = await Promise.all([
+  const [{ data: product }, { data: cats }, shareBase] = await Promise.all([
     supabase
       .from("products")
       .select("id, slug, name, price, affiliate_url, image_path, is_active, expires_at, category:categories(name)")
       .eq("id", id)
       .maybeSingle(),
     supabase.from("categories").select("name").order("name"),
+    getShareBase(),
   ]);
   if (!product) notFound();
   const cat = product.category as { name: string } | { name: string }[] | null;
@@ -48,6 +50,7 @@ async function EditContent({ params }: Pick<PageProps<"/dashboard/produk/[id]/ed
         <DeleteProductButton id={product.id} name={product.name} redirectTo="/dashboard/produk" />
       </div>
       <ProductForm
+        shareBase={shareBase}
         categories={(cats ?? []).map((c) => c.name as string)}
         initial={{
           categoryName,

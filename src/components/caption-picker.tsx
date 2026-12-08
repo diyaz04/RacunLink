@@ -9,7 +9,9 @@ import { CopyButton } from "./copy-button";
 export function CaptionPicker({
   templates,
   product,
+  shareBase,
 }: {
+  shareBase: string;
   templates: CaptionTemplate[];
   product: { name: string; price: number | null; slug: string; category: string | null };
 }) {
@@ -29,8 +31,8 @@ export function CaptionPicker({
   }
 
   const base = { nama: product.name, harga: product.price, kategori: product.category };
-  const fb = renderCaption(tpl.body, { ...base, link: shareUrl(product.slug, "fb") });
-  const wa = renderCaption(tpl.body, { ...base, link: shareUrl(product.slug, "wa") });
+  const fb = renderCaption(tpl.body, { ...base, link: shareUrl(product.slug, "fb", shareBase) });
+  const wa = renderCaption(tpl.body, { ...base, link: shareUrl(product.slug, "wa", shareBase) });
 
   return (
     <div className="space-y-3">

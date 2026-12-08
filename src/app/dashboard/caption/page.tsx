@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { requireAdmin } from "@/lib/auth";
+import { getShareBase } from "@/lib/domains";
 import type { CaptionTemplate } from "@/lib/caption";
 import { PageSkeleton } from "@/components/page-skeleton";
 import { CaptionManager } from "./caption-manager";
@@ -25,6 +26,7 @@ export default function CaptionPage() {
 
 async function Content() {
   const { supabase } = await requireAdmin();
+  const shareBase = await getShareBase();
   const { data, error } = await supabase
     .from("caption_templates")
     .select("id, name, body, is_default")
@@ -39,5 +41,5 @@ async function Content() {
       </p>
     );
   }
-  return <CaptionManager templates={data} />;
+  return <CaptionManager templates={data} shareBase={shareBase} />;
 }

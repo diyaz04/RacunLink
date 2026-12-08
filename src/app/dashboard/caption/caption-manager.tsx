@@ -8,16 +8,17 @@ import { shareUrl } from "@/lib/links";
 import { ConfirmDialog } from "@/components/confirm-dialog";
 import { deleteTemplate, saveTemplate, setDefaultTemplate } from "./actions";
 
-const SAMPLE = {
+const sample = (base: string) => ({
   nama: "Sepatu Lari Pria Ringan",
   harga: 129000,
-  link: shareUrl("sepatu-lari-pria-ringan-x7k2", "fb"),
+  link: shareUrl("sepatu-lari-pria-ringan-x7k2", "fb", base),
   kategori: "Fashion Pria",
-};
+});
 
 type Draft = { id: string | null; name: string; body: string; isDefault: boolean };
 
-export function CaptionManager({ templates }: { templates: CaptionTemplate[] }) {
+export function CaptionManager({ templates, shareBase }: { templates: CaptionTemplate[]; shareBase: string }) {
+  const SAMPLE = sample(shareBase);
   const router = useRouter();
   const [draft, setDraft] = useState<Draft | null>(null);
   const [toDelete, setToDelete] = useState<CaptionTemplate | null>(null);
@@ -55,6 +56,7 @@ export function CaptionManager({ templates }: { templates: CaptionTemplate[] }) 
       {draft ? (
         <Editor
           draft={draft}
+          sample={SAMPLE}
           pending={pending}
           error={error}
           onCancel={() => {
@@ -147,12 +149,14 @@ export function CaptionManager({ templates }: { templates: CaptionTemplate[] }) 
 
 function Editor({
   draft,
+  sample: SAMPLE,
   pending,
   error,
   onSave,
   onCancel,
 }: {
   draft: Draft;
+  sample: ReturnType<typeof sample>;
   pending: boolean;
   error: string | null;
   onSave: (d: Draft) => void;

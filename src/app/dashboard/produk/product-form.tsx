@@ -19,18 +19,22 @@ const inputCls =
   "w-full rounded-xl border bg-background px-4 py-3 outline-none transition focus:border-accent focus:ring-2 focus:ring-accent/30";
 
 /** Form tambah produk. Setelah berhasil, tampil panel link share + tombol tambah lagi. */
-export function NewProductForm({ categories }: { categories: string[] }) {
+export function NewProductForm({ categories, shareBase }: { categories: string[]; shareBase: string }) {
   const [formKey, setFormKey] = useState(0);
-  return <ProductForm key={formKey} categories={categories} onReset={() => setFormKey((k) => k + 1)} />;
+  return (
+    <ProductForm key={formKey} categories={categories} shareBase={shareBase} onReset={() => setFormKey((k) => k + 1)} />
+  );
 }
 
 export function ProductForm({
   initial,
   categories,
+  shareBase,
   onReset,
 }: {
   initial?: Initial;
   categories: string[];
+  shareBase: string;
   onReset?: () => void;
 }) {
   const isEdit = Boolean(initial);
@@ -75,7 +79,7 @@ export function ProductForm({
             <CheckCircle2 className="size-6" aria-hidden /> Produk tersimpan!
           </p>
           <p className="text-sm text-muted">Link share siap dibagikan:</p>
-          <ShareLinks slug={state.product.slug} />
+          <ShareLinks slug={state.product.slug} base={shareBase} />
           <div className="grid gap-2 pt-2 sm:grid-cols-2">
             <button
               type="button"
@@ -92,7 +96,7 @@ export function ProductForm({
             </Link>
           </div>
         </div>
-        <FbPreview imageSrc={previewSrc} name={name} price={price} />
+        <FbPreview imageSrc={previewSrc} name={name} price={price} base={shareBase} />
       </div>
     );
   }
@@ -105,7 +109,7 @@ export function ProductForm({
             <p className="flex items-center gap-2 font-semibold text-accent">
               <CheckCircle2 className="size-5" aria-hidden /> Perubahan tersimpan
             </p>
-            <ShareLinks slug={state.product.slug} />
+            <ShareLinks slug={state.product.slug} base={shareBase} />
           </div>
         )}
 
@@ -273,7 +277,7 @@ export function ProductForm({
 
       <aside className="space-y-2 lg:sticky lg:top-8 lg:self-start">
         <p className="text-sm font-medium text-muted">Pratinjau di Facebook</p>
-        <FbPreview imageSrc={previewSrc} name={name} price={price} />
+        <FbPreview imageSrc={previewSrc} name={name} price={price} base={shareBase} />
         {price !== null && <p className="text-xs text-muted">Harga tampil: {formatRupiah(price)}</p>}
       </aside>
     </form>

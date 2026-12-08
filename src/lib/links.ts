@@ -6,16 +6,20 @@ export function siteUrl(): string {
 }
 
 /** Host untuk ditampilkan di pratinjau kartu FB, mis. "RACUNLINK.MY.ID". */
-export function siteHost(): string {
+export function siteHost(base: string = siteUrl()): string {
   try {
-    return new URL(siteUrl()).host.toUpperCase();
+    return new URL(base).host.toUpperCase();
   } catch {
     return "";
   }
 }
 
-export function shareUrl(slug: string, src?: ShareSource): string {
-  const url = `${siteUrl()}/p/${slug}`;
+/**
+ * Link share. `base` = domain utama (lihat getShareBase di lib/domains.ts);
+ * default NEXT_PUBLIC_SITE_URL.
+ */
+export function shareUrl(slug: string, src?: ShareSource, base: string = siteUrl()): string {
+  const url = `${base.replace(/\/+$/, "")}/p/${slug}`;
   return src ? `${url}?src=${src}` : url;
 }
 

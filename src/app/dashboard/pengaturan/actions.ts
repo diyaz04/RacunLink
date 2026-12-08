@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { requireAdmin } from "@/lib/auth";
+import { normalizeDomain } from "@/lib/domain-name";
 
 export type FallbackState = { status: "idle" } | { status: "ok" } | { status: "error"; error: string };
 
@@ -93,6 +94,71 @@ export async function deleteCategory(id: string): Promise<CategoryResult> {
     console.error("delete category", error);
     return { ok: false, error: "Gagal menghapus kategori." };
   }
+  revalidatePath("/dashboard", "layout");
+  return { ok: true };
+}
+
+// ---------------------------------------------------------------------
+// Domain (utama + cadangan)
+// ---------------------------------------------------------------------
+export async function addDomain(raw: string): Promise<CategoryResult> {
+  const { supabase } = await requireAdmin();
+  const domain = normalizeDomain(raw);
+  if (!domain) return { ok: false, error: "Domain tidak valid. Contoh: racunlink.my.id" };
+
+  // Domain pertama otomatis jadi utama.
+  const { count, error: countErr } = await supabase.from("domains").select("id", { count: "exact", head: true });
+  if (countErr) {
+    console.error("count domains", countErr);
+    return { ok: false, error: "Gagal membaca daftar domain." };
+  }
+  const { error } = await supabase.from("domains").insert({ domain, is_primary: !count });
+  if (error) {
+    if (error.code === "23505") return { ok: false, error: "Domain itu sudah ada." };
+    console.error("add domain", error);
+    return { ok: false, error: "Gagal menambah domain." };
+  }
+  revalidatePath("/dashboard", "layout");
+  return { ok: true };
+}
+
+export async function setPrimaryDomain(id: string): Promise<CategoryResult> {
+  const { supabase } = await requireAdmin();
+  const { data: target } = await supabase.from("domains").select("id, is_primary").eq("id", id).maybeSingle();
+  if (!target) return { ok: false, error: "Domain tidak ditemukan." };
+  if (target.is_primary) return { ok: true };
+
+  const { data: old } = await supabase.from("domains").select("id").eq("is_primary", true).maybeSingle();
+
+  // Hanya boleh satu utama (unique index), jadi lepas yang lama dulu.
+  const { error: unsetErr } = await supabase.from("domains").update({ is_primary: false }).eq("is_primary", true);
+  if (unsetErr) {
+    console.error("unset primary domain", unsetErr);
+    return { ok: false, error: "Gagal mengganti domain utama." };
+  }
+  const { error } = await supabase.from("domains").update({ is_primary: true }).eq("id", id);
+  if (error) {
+    console.error("set primary domain", error);
+    if (old) await supabase.from("domains").update({ is_primary: true }).eq("id", old.id);
+    return { ok: false, error: "Gagal mengganti domain utama." };
+  }
+  revalidatePath("/dashboard", "layout");
+  return { ok: true };
+}
+
+export async function deleteDomain(id: string): Promise<CategoryResult> {
+  const { supabase } = await requireAdmin();
+  const { data, error } = await supabase
+    .from("domains")
+    .delete()
+    .eq("id", id)
+    .eq("is_primary", false)
+    .select("id");
+  if (error) {
+    console.error("delete domain", error);
+    return { ok: false, error: "Gagal menghapus domain." };
+  }
+  if (!data.length) return { ok: false, error: "Domain utama tidak bisa dihapus. Jadikan domain lain utama dulu." };
   revalidatePath("/dashboard", "layout");
   return { ok: true };
 }

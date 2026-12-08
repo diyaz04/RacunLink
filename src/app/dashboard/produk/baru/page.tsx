@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { ArrowLeft } from "lucide-react";
 import { requireAdmin } from "@/lib/auth";
+import { getShareBase } from "@/lib/domains";
 import { PageSkeleton } from "@/components/page-skeleton";
 import { NewProductForm } from "../product-form";
 
@@ -26,6 +27,9 @@ export default function NewProductPage() {
 
 async function Guarded() {
   const { supabase } = await requireAdmin();
-  const { data } = await supabase.from("categories").select("name").order("name");
-  return <NewProductForm categories={(data ?? []).map((c) => c.name as string)} />;
+  const [{ data }, shareBase] = await Promise.all([
+    supabase.from("categories").select("name").order("name"),
+    getShareBase(),
+  ]);
+  return <NewProductForm categories={(data ?? []).map((c) => c.name as string)} shareBase={shareBase} />;
 }

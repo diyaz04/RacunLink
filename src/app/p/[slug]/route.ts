@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import { after, type NextRequest } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { formatRupiah } from "@/lib/format";
-import { imageUrl, shareUrl } from "@/lib/links";
+import { imageUrl, shareUrl, siteUrl } from "@/lib/links";
 
 /**
  * Link share RacunLink: /p/[slug]
@@ -63,7 +63,7 @@ async function handle(request: NextRequest, ctx: RouteContext<"/p/[slug]">, isHe
         headers: htmlHeaders(),
       });
     }
-    return new Response(isHead ? null : ogHtml(product), { status: 200, headers: htmlHeaders() });
+    return new Response(isHead ? null : ogHtml(product, requestOrigin(request)), { status: 200, headers: htmlHeaders() });
   }
 
   // ---------------- MANUSIA: redirect 302 ----------------
@@ -198,7 +198,20 @@ function escapeHtml(value: string): string {
     .replace(/'/g, "&#39;");
 }
 
-function ogHtml(p: ProductRow): string {
+const HOST_RE = /^[a-z0-9.-]+(:\d{1,5})?$/i;
+
+/**
+ * Origin dari domain yang sedang dipakai (domain utama ATAU cadangan),
+ * supaya og:url cocok dengan link yang dibagikan. Host tidak valid → NEXT_PUBLIC_SITE_URL.
+ */
+function requestOrigin(request: NextRequest): string {
+  const host = (request.headers.get("x-forwarded-host") ?? request.headers.get("host") ?? "").split(",")[0].trim();
+  if (!host || !HOST_RE.test(host)) return siteUrl();
+  const isLocal = /^(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/i.test(host);
+  return `${isLocal ? request.nextUrl.protocol.replace(":", "") : "https"}://${host.toLowerCase()}`;
+}
+
+function ogHtml(p: ProductRow, origin: string): string {
   const title = escapeHtml(p.name);
   const price = p.price === null || p.price === "" ? null : Number(p.price);
   const description = escapeHtml(
@@ -206,7 +219,7 @@ function ogHtml(p: ProductRow): string {
       ? `Harga ${formatRupiah(price)} — cek detailnya di sini`
       : "Cek detailnya di sini",
   );
-  const url = escapeHtml(shareUrl(p.slug));
+  const url = escapeHtml(shareUrl(p.slug, undefined, origin));
   const image = imageUrl(p.image_path);
 
   const imageTags = image

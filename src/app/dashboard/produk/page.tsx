@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { ChevronLeft, ChevronRight, MousePointerClick, Pencil, Plus, Tag } from "lucide-react";
 import { requireAdmin } from "@/lib/auth";
+import { getShareBase } from "@/lib/domains";
 import { formatRupiah, productStatus } from "@/lib/format";
 import { imageUrl, shareUrl } from "@/lib/links";
 import { getStatsByProduct, isMissingFunction, type ProductStats } from "@/lib/stats";
@@ -98,10 +99,11 @@ async function ProductList({ searchParams }: Pick<PageProps<"/dashboard/produk">
   // "klik": ambil semua yang cocok (maks 1000), diurutkan setelah digabung statistik.
   else query = query.order("created_at", { ascending: false }).range(0, 999);
 
-  const [{ data, error, count }, stats, { data: cats }] = await Promise.all([
+  const [{ data, error, count }, stats, { data: cats }, shareBase] = await Promise.all([
     query.returns<Row[]>(),
     getStatsByProduct(supabase),
     supabase.from("categories").select("id, name").order("name"),
+    getShareBase(),
   ]);
 
   const filters = <ProductFilters values={f} categories={(cats ?? []) as { id: string; name: string }[]} />;
@@ -163,7 +165,7 @@ async function ProductList({ searchParams }: Pick<PageProps<"/dashboard/produk">
       ) : (
         <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
           {rows.map((p) => (
-            <ProductCard key={p.id} p={p} s={stats.map.get(p.id) ?? EMPTY_STATS} statsReady={statsReady} />
+            <ProductCard key={p.id} p={p} s={stats.map.get(p.id) ?? EMPTY_STATS} statsReady={statsReady} shareBase={shareBase} />
           ))}
         </ul>
       )}
@@ -173,7 +175,7 @@ async function ProductList({ searchParams }: Pick<PageProps<"/dashboard/produk">
   );
 }
 
-function ProductCard({ p, s, statsReady }: { p: Row; s: ProductStats; statsReady: boolean }) {
+function ProductCard({ p, s, statsReady, shareBase }: { p: Row; s: ProductStats; statsReady: boolean; shareBase: string }) {
   const href = `/dashboard/produk/${p.id}`;
   return (
     <li className="flex flex-col overflow-hidden rounded-2xl border border-border bg-card">
@@ -204,8 +206,8 @@ function ProductCard({ p, s, statsReady }: { p: Row; s: ProductStats; statsReady
         {statsReady && <SourceBadges counts={s} />}
         <ActiveToggle id={p.id} isActive={p.is_active} name={p.name} />
         <div className="mt-auto flex gap-2 pt-1">
-          <CopyButton text={shareUrl(p.slug, "fb")} label="FB" className="flex-1" />
-          <CopyButton text={shareUrl(p.slug, "wa")} label="WA" className="flex-1" />
+          <CopyButton text={shareUrl(p.slug, "fb", shareBase)} label="FB" className="flex-1" />
+          <CopyButton text={shareUrl(p.slug, "wa", shareBase)} label="WA" className="flex-1" />
           <Link
             href={`/dashboard/produk/${p.id}/edit`}
             aria-label={`Edit ${p.name}`}
